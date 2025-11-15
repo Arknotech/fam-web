@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Happy Birthday Ethan!</title>
+<style>
+  body { margin:0; font-family: Arial, sans-serif; background: #001f3f; color:#ffd700; overflow-x:hidden;}
+  header { background:#001f3f; color:#ffd700; padding:12px; text-align:center; box-shadow:0 4px 10px rgba(0,0,0,0.3);}
+  header h1 { margin:0; font-size:2rem; }
+  main { display:flex; flex-direction:column; align-items:center; padding:12px; gap:20px;}
+  .card { background:#001f3f; padding:12px; border-radius:12px; box-shadow:0 4px 12px rgba(0,0,0,0.3); width:90%; max-width:600px; color:#ffd700; }
+  input, button, textarea { padding:8px; border-radius:6px; border:1px solid #ffd700; background:#001f3f; color:#ffd700; }
+  button { cursor:pointer; border:none; background:#ffd700; color:#001f3f; font-weight:bold; }
+  #balloonArea { position:relative; height:250px; border-radius:12px; background:#003366; overflow:hidden; margin-top:12px;}
+  .balloon { position:absolute; width:50px; cursor:pointer; user-select:none; transform-origin:center;}
+  #cakeArea { position:relative; height:180px; background:#003366; border-radius:12px; margin-top:12px; display:flex; justify-content:center; align-items:flex-end; flex-wrap:wrap; gap:10px; }
+  .candle { width:10px; height:40px; background:orange; margin:0 5px; position:relative; border-radius:3px; }
+  .flame { position:absolute; top:-10px; left:50%; transform:translateX(-50%); width:8px; height:12px; background:yellow; border-radius:50%; }
+  .cake-img { width:100px; cursor:pointer; }
+  #huntScene { height:150px; background:#004080; border-radius:12px; margin-top:12px; position:relative; overflow:hidden; }
+  .gift { position:absolute; font-size:28px; cursor:pointer; }
+  #wishList { max-height:120px; overflow:auto; margin-top:8px; }
+  .wishItem { background: linear-gradient(180deg,#001f3f,#003366); padding:6px; margin:4px; border-radius:6px;}
+  /* Carousel */
+  .carousel { position:relative; width:100%; max-width:600px; overflow:hidden; border-radius:12px; margin-bottom:12px; }
+  .carousel img { width:100%; display:none; border-radius:12px; }
+  .carousel img.active { display:block; }
+  .carousel button { position:absolute; top:50%; transform:translateY(-50%); background:#ffd700; color:#001f3f; border-radius:50%; width:36px; height:36px; font-size:20px; }
+  .prev { left:10px; }
+  .next { right:10px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🎉 Happy Birthday, Ethan! 🎉</h1>
+</header>
+
+<main>
+  <!-- Carousel -->
+  <div class="carousel card">
+    <img src="Nate.jpg" class="active">
+    <img src="https://via.placeholder.com/600x300/002244/ffd700?text=Photo+2">
+    <img src="https://via.placeholder.com/600x300/001122/ffd700?text=Photo+3">
+    <button class="prev">&#10094;</button>
+    <button class="next">&#10095;</button>
+  </div>
+
+  <!-- Greeting -->
+  <div class="card">
+    <p>Enter your name to greet Ethan:</p>
+    <input type="text" id="visitorName" placeholder="Your name">
+    <button id="greetBtn">Send Greeting</button>
+    <p id="greetingMsg"></p>
+  </div>
+
+  <!-- Balloon Game -->
+  <div class="card">
+    <h3>Pop the Balloons!</h3>
+    <div id="balloonArea"></div>
+    <p>Score: <span id="score">0</span></p>
+    <button id="startGame">Start Game</button>
+  </div>
+
+  <!-- Cake Area -->
+  <div class="card">
+    <h3>Cakes & Candles</h3>
+    <div id="cakeArea"></div>
+    <button id="lightCake">Light Candles</button>
+    <button id="blowCake">Blow Out Candles</button>
+  </div>
+
+  <!-- Gift Hunt -->
+  <div class="card">
+    <h3>Gift Hunt</h3>
+    <p>Click the scene to find hidden gifts 🎁</p>
+    <div id="huntScene"></div>
+    <p>Found: <span id="foundCount">0</span>/3</p>
+  </div>
+
+  <!-- Wish Wall -->
+  <div class="card">
+    <h3>Birthday Wishes</h3>
+    <textarea id="wishInput" rows="3" placeholder="Write your wish"></textarea>
+    <button id="sendWish">Send Wish</button>
+    <div id="wishList"></div>
+  </div>
+
+  <!-- Music -->
+  <div class="card">
+    <button id="playMusic">Play Music ▶</button>
+  </div>
+</main>
+
+<canvas id="fx" style="position:fixed; left:0; top:0; width:100%; height:100%; pointer-events:none; z-index:50;"></canvas>
+
+<script>
+// -------- Carousel --------
+const slides=document.querySelectorAll('.carousel img');
+let current=0;
+document.querySelector('.next').onclick=()=>{
+  slides[current].classList.remove('active');
+  current=(current+1)%slides.length;
+  slides[current].classList.add('active');
+};
+document.querySelector('.prev').onclick=()=>{
+  slides[current].classList.remove('active');
+  current=(current-1+slides.length)%slides.length;
+  slides[current].classList.add('active');
+};
+
+// -------- Greeting --------
+const visitorInput = document.getElementById('visitorName');
+const greetBtn = document.getElementById('greetBtn');
+const greetingMsg = document.getElementById('greetingMsg');
+greetBtn.addEventListener('click', ()=>{
+  const name = visitorInput.value.trim();
+  if(name) greetingMsg.textContent = `🎉 ${name} says: Happy Birthday Ethan! 🎉`;
+  visitorInput.value='';
+});
+
+// -------- Balloon Game --------
+const balloonArea = document.getElementById('balloonArea');
+const startGameBtn = document.getElementById('startGame');
+const scoreEl = document.getElementById('score');
+let spawnInterval, score=0;
+function spawnBalloon(){
+  const balloon = document.createElement('div');
+  balloon.className='balloon';
+  balloon.textContent='🎈';
+  balloon.style.left = Math.random()*80+'%';
+  balloon.style.bottom='-50px';
+  balloonArea.appendChild(balloon);
+  const speed = 4000 + Math.random()*3000;
+  const start = performance.now();
+  function move(t){
+    const progress=(t-start)/speed;
+    if(progress<1){ balloon.style.bottom = progress*300+'px'; requestAnimationFrame(move);}
+    else balloon.remove();
+  }
+  requestAnimationFrame(move);
+  balloon.onclick = () => { score++; scoreEl.textContent=score; popConfettiAt(balloon.getBoundingClientRect().left+25, balloon.getBoundingClientRect().top+25); balloon.remove();}
+}
+function startGame(){ balloonArea.innerHTML=''; score=0; scoreEl.textContent='0'; spawnInterval=setInterval(spawnBalloon,700); setTimeout(()=>clearInterval(spawnInterval),30000);}
+startGameBtn.addEventListener('click',startGame);
+
+// -------- Cake Candles & Interactive Cakes --------
+const cakeArea = document.getElementById('cakeArea');
+let candlesLit=false;
+let candleIndex=0;
+function createCandlesAndCakes(){
+  cakeArea.innerHTML='';
+  for(let i=0;i<3;i++){
+    const cake = document.createElement('img');
+    cake.src = 'https://via.placeholder.com/100x100/ffd700/001f3f?text=Cake';
+    cake.className='cake-img';
+    cake.onclick = () => {
+      popConfettiAt(cake.getBoundingClientRect().left + 50, cake.getBoundingClientRect().top + 50);
+      lightNextCandle();
+    }
+    cakeArea.appendChild(cake);
+  }
+  for(let i=0;i<5;i++){
+    const candle=document.createElement('div'); candle.className='candle';
+    const flame=document.createElement('div'); flame.className='flame'; flame.style.display='none';
+    candle.appendChild(flame);
+    cakeArea.appendChild(candle);
+  }
+}
+function lightNextCandle(){
+  const flames = cakeArea.querySelectorAll('.flame');
+  if(candleIndex < flames.length){
+    flames[candleIndex].style.display='block';
+    popConfettiAt(window.innerWidth/2, window.innerHeight/2);
+    candleIndex++;
+    candlesLit = true;
+  }
+}
+createCandlesAndCakes();
+document.getElementById('lightCake').onclick=()=>{
+  cakeArea.querySelectorAll('.flame').forEach(f=> f.style.display='block'); candlesLit=true; candleIndex = cakeArea.querySelectorAll('.flame').length;}
+document.getElementById('blowCake').onclick=()=>{
+  if(candlesLit){ cakeArea.querySelectorAll('.flame').forEach(f=> f.style.display='none'); candlesLit=false; candleIndex=0; popConfettiAt(window.innerWidth/2, window.innerHeight/2);}
+}
+
+// -------- Gift Hunt --------
+const huntScene = document.getElementById('huntScene');
+let giftsFound=0;
+const giftPositions=[];
+for(let i=0;i<3;i++){ giftPositions.push({x:10+Math.random()*70, y:10+Math.random()*70, found:false});}
+huntScene.onclick=function(e){
+  const rect=huntScene.getBoundingClientRect();
+  const x=(e.clientX-rect.left)/rect.width*100;
+  const y=(e.clientY-rect.top)/rect.height*100;
+  giftPositions.forEach((g)=>{
+    if(!g.found && Math.hypot(g.x-x,g.y-y)<12){
+      g.found=true; giftsFound++; document.getElementById('foundCount').textContent=giftsFound;
+      const gift = document.createElement('div'); gift.className='gift'; gift.textContent='🎁'; gift.style.left=g.x+'%'; gift.style.top=g.y+'%'; huntScene.appendChild(gift);
+      popConfettiAt(e.clientX,e.clientY);
+    }
+  });
+}
+
+// -------- Wish Wall --------
+const wishInput=document.getElementById('wishInput');
+const sendWish=document.getElementById('sendWish');
+const wishList=document.getElementById('wishList');
+sendWish.onclick=()=>{
+  const text = wishInput.value.trim(); if(!text) return;
+  const wish = document.createElement('div'); wish.className='wishItem'; wish.textContent=text;
+  wishList.prepend(wish); wishInput.value='';
+}
+
+// -------- Background Music --------
+const playMusic=document.getElementById('playMusic');
+const audio = new Audio('https://drive.google.com/file/d/12rSrJDvblpBsmXk--J5f11sscpgqqpiz/view?usp=drive_link'); // sample music
+playMusic.onclick=()=>{
+  if(audio.paused){ audio.play(); playMusic.textContent='Pause Music ⏸'; }
+  else { audio.pause(); playMusic.textContent='Play Music ▶'; }
+}
+
+// -------- Confetti --------
+const fx=document.getElementById('fx'); fx.width=window.innerWidth; fx.height=window.innerHeight;
+const ctx=fx.getContext('2d');
+let particles=[];
+function popConfettiAt(x,y){
+  for(let i=0;i<30;i++){
+    particles.push({ x,y,vx:(Math.random()-0.5)*6,vy:(Math.random()-1.5)*6,life:60+Math.random()*30,color:`hsl(${Math.random()*360},80%,60%)`});
+  }
+}
+function animate(){
+  ctx.clearRect(0,0,fx.width,fx.height);
+  particles.forEach(p=>{
+    p.x+=p.vx; p.y+=p.vy; p.vy+=0.05; p.life--;
+    ctx.fillStyle=p.color; ctx.globalAlpha=Math.max(p.life/90,0);
+    ctx.fillRect(p.x,p.y,4,4);
+  });
+  particles=particles.filter(p=>p.life>0);
+  requestAnimationFrame(animate);
+}
+animate();
+</script>
+
+</body>
+</html>
+
+
+
